@@ -3,10 +3,30 @@ on:
   pull_request:
   push:
     branches: [main]
+  schedule:
+    - cron: '24 4 * * *'
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
+  dependency-audit:
+    name: Audit ${{ matrix.directory }} dependencies
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        directory: [backend, frontend]
+    defaults:
+      run:
+        working-directory: ${{ matrix.directory }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - run: npm audit --package-lock-only --audit-level=low
   backend:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -15,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
@@ -23,8 +43,8 @@ jobs:
       - run: npm run build
       - run: npm test -- --runInBand
       - run: npm run test:e2e -- --runInBand
-      - run: npm audit --audit-level=low
   frontend:
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -33,7 +53,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '24'
+          node-version-file: .nvmrc
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - run: npm ci
@@ -42,4 +62,3 @@ jobs:
         env:
           CI: '1'
           EXPO_PUBLIC_API_URL: https://api.example.invalid
-      - run: npm audit --audit-level=low
