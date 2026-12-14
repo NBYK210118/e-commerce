@@ -39,7 +39,7 @@
     "react-redux": "^9.2.0"
   },
   "devDependencies": {
-    "@babel/core": "^7.29.6"
+    "@babel/core": "^8.1.5"
   },
   "private": true,
   "engines": {
